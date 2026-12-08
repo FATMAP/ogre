@@ -45,7 +45,9 @@ namespace Ogre {
         uint32 mVAO;
         bool mNeedsUpdate;
 
-        std::vector<std::pair<uint32, HardwareVertexBuffer*> > mAttribsBound;
+        /// Holds the buffers that the VAO points at, so a new buffer cannot get the address of one
+        /// of them and pass the needsUpdate() check while the VAO still reads the old one.
+        std::vector<std::pair<uint32, HardwareVertexBufferSharedPtr> > mAttribsBound;
         std::vector<uint32> mInstanceAttribsBound;
         size_t mVertexStart;
 

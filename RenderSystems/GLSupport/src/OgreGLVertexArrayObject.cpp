@@ -88,7 +88,7 @@ namespace Ogre {
 
             const HardwareVertexBufferSharedPtr& vertexBuffer = vertexBufferBinding->getBuffer(source);
             if (std::find(mAttribsBound.begin(), mAttribsBound.end(),
-                          std::make_pair(attrib, vertexBuffer.get())) == mAttribsBound.end())
+                          std::make_pair(attrib, vertexBuffer)) == mAttribsBound.end())
                 return true;
 
             if (vertexBuffer->isInstanceData() &&
@@ -130,7 +130,7 @@ namespace Ogre {
 
             const HardwareVertexBufferSharedPtr& vertexBuffer = vertexBufferBinding->getBuffer(source);
 
-            mAttribsBound.push_back(std::make_pair(attrib, vertexBuffer.get()));
+            mAttribsBound.push_back(std::make_pair(attrib, vertexBuffer));
 
             rs->bindVertexElementToGpu(elem, vertexBuffer, vertexStart);
 
