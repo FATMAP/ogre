@@ -34,6 +34,10 @@ THE SOFTWARE.
 #include "OgreGLES2StateCacheManager.h"
 #include "OgreDefaultHardwareBufferManager.h"
 
+#if OGRE_PLATFORM == OGRE_PLATFORM_EMSCRIPTEN
+extern "C" void glGetBufferSubData(GLenum target, GLintptr offset, GLsizeiptr size, void* data);
+#endif
+
 namespace Ogre {
     GLES2HardwareBuffer::GLES2HardwareBuffer(GLenum target, size_t sizeInBytes, uint32 usage, bool useShadowBuffer)
         : HardwareBuffer(usage, useShadowBuffer || HANDLE_CONTEXT_LOSS), mTarget(target)
@@ -42,7 +46,15 @@ namespace Ogre {
         mRenderSystem = static_cast<GLES2RenderSystem*>(Root::getSingleton().getRenderSystem());
         createBuffer();
 
+#if OGRE_PLATFORM == OGRE_PLATFORM_EMSCRIPTEN
+        const bool isWriteOnlyGeometry =
+            (mTarget == GL_ARRAY_BUFFER || mTarget == GL_ELEMENT_ARRAY_BUFFER) &&
+            (usage & HBU_DETAIL_WRITE_ONLY) && !(usage & HBU_CPU_ONLY) &&
+            mRenderSystem->hasMinGLVersion(3, 0);
+        if (useShadowBuffer || !isWriteOnlyGeometry)
+#else
         if (useShadowBuffer || HANDLE_CONTEXT_LOSS)
+#endif
         {
             mShadowBuffer = std::make_unique<DefaultHardwareBuffer>(mSizeInBytes);
         }
@@ -50,6 +62,9 @@ namespace Ogre {
 
     GLES2HardwareBuffer::~GLES2HardwareBuffer()
     {
+#if OGRE_PLATFORM == OGRE_PLATFORM_EMSCRIPTEN
+        OGRE_FREE_SIMD(mStagingBuffer, MEMCATEGORY_GEOMETRY);
+#endif
         destroyBuffer();
     }
 
@@ -78,6 +93,16 @@ namespace Ogre {
     void* GLES2HardwareBuffer::lockImpl(size_t offset, size_t length,
                                         HardwareBuffer::LockOptions options)
     {
+#if OGRE_PLATFORM == OGRE_PLATFORM_EMSCRIPTEN
+        mStagingBuffer = OGRE_MALLOC_SIMD(length, MEMCATEGORY_GEOMETRY);
+        mStagingLockOptions = options;
+        if (options != HBL_DISCARD)
+        {
+            mRenderSystem->_getStateCacheManager()->bindGLBuffer(mTarget, mBufferId);
+            OGRE_CHECK_GL_ERROR(glGetBufferSubData(mTarget, offset, length, mStagingBuffer));
+        }
+        return mStagingBuffer;
+#endif
         GLenum access = 0;
 
         // Use glMapBuffer
@@ -119,6 +144,13 @@ namespace Ogre {
 
     void GLES2HardwareBuffer::unlockImpl()
     {
+#if OGRE_PLATFORM == OGRE_PLATFORM_EMSCRIPTEN
+        if (mStagingLockOptions != HBL_READ_ONLY)
+            writeDataImpl(mLockStart, mLockSize, mStagingBuffer, mStagingLockOptions == HBL_DISCARD);
+        OGRE_FREE_SIMD(mStagingBuffer, MEMCATEGORY_GEOMETRY);
+        mStagingBuffer = nullptr;
+        return;
+#endif
         mRenderSystem->_getStateCacheManager()->bindGLBuffer(mTarget, mBufferId);
 
         if(mRenderSystem->getCapabilities()->hasCapability(RSC_MAPBUFFER)) {
@@ -139,6 +171,12 @@ namespace Ogre {
             mShadowBuffer->readData(offset, length, pDest);
             return;
         }
+
+#if OGRE_PLATFORM == OGRE_PLATFORM_EMSCRIPTEN
+        mRenderSystem->_getStateCacheManager()->bindGLBuffer(mTarget, mBufferId);
+        OGRE_CHECK_GL_ERROR(glGetBufferSubData(mTarget, offset, length, pDest));
+        return;
+#endif
 
         OgreAssert(mRenderSystem->getCapabilities()->hasCapability(RSC_MAPBUFFER),
                    "Read hardware buffer is not supported");
