@@ -35,7 +35,7 @@ THE SOFTWARE.
 #include "OgreDefaultHardwareBufferManager.h"
 
 #if OGRE_PLATFORM == OGRE_PLATFORM_EMSCRIPTEN
-extern "C" void glGetBufferSubData(GLenum target, GLintptr offset, GLsizeiptr size, void* data);
+#include <webgl/webgl2.h>
 #endif
 
 namespace Ogre {
