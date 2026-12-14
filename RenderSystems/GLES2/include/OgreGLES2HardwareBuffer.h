@@ -45,6 +45,11 @@ namespace Ogre {
             // for UBO/ SSBO
             GLint mBindingPoint;
 
+#if OGRE_PLATFORM == OGRE_PLATFORM_EMSCRIPTEN
+            void* mStagingBuffer = nullptr;
+            LockOptions mStagingLockOptions = HBL_NORMAL;
+#endif
+
             /// Utility function to get the correct GL usage based on HBU's
             static GLenum getGLUsage(uint32 usage);
 

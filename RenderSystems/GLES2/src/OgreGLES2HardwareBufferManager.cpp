@@ -60,8 +60,10 @@ namespace Ogre {
                                                       HardwareBuffer::Usage usage,
                                                       bool useShadowBuffer)
     {
+#if OGRE_PLATFORM != OGRE_PLATFORM_EMSCRIPTEN
         if(!mRenderSystem->getCapabilities()->hasCapability(RSC_MAPBUFFER))
             useShadowBuffer = true;
+#endif
 
         auto impl = new GLES2HardwareBuffer(GL_ARRAY_BUFFER, vertexSize * numVerts, usage, useShadowBuffer);
         auto buf = std::make_shared<HardwareVertexBuffer>(this, vertexSize, numVerts, impl);
@@ -77,8 +79,10 @@ namespace Ogre {
                                                                               HardwareBuffer::Usage usage,
                                                                               bool useShadowBuffer)
     {
+#if OGRE_PLATFORM != OGRE_PLATFORM_EMSCRIPTEN
         if(!mRenderSystem->getCapabilities()->hasCapability(RSC_MAPBUFFER))
             useShadowBuffer = true;
+#endif
 
         auto indexSize = HardwareIndexBuffer::indexSize(itype);
         auto impl = new GLES2HardwareBuffer(GL_ELEMENT_ARRAY_BUFFER, indexSize * numIndexes, usage, useShadowBuffer);
